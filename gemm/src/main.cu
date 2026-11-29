@@ -21,6 +21,9 @@
 #include "kernels/tiled_sgemm.cuh"
 #include "utils/benchmark.cuh"
 
+// For fast profile
+// #define DEBUG_FAST_PROFILE_MATRIX_1024
+
 struct BenchmarkMatrixSize {
     int M;
     int K;
@@ -48,6 +51,11 @@ constexpr std::array<BenchmarkMatrixSize, 8> MATRIX_SIZES_OF_DEFAULT_MODE = {{
 // Smaller workloads for easier kernel-level profiling.
 inline constexpr int WARMUP_RUNS_OF_PROFILE_MODE = 1;
 inline constexpr int BENCHMARK_RUNS_OF_PROFILE_MODE = 3;
+
+#ifdef DEBUG_FAST_PROFILE_MATRIX_1024
+constexpr std::array<BenchmarkMatrixSize, 1> MATRIX_SIZES_OF_PROFILE_MODE = {
+    {{1024, 1024, 1024}}};
+#else
 constexpr std::array<BenchmarkMatrixSize, 6> MATRIX_SIZES_OF_PROFILE_MODE = {{
     // Square matrices
     {256, 256, 256},
@@ -59,6 +67,7 @@ constexpr std::array<BenchmarkMatrixSize, 6> MATRIX_SIZES_OF_PROFILE_MODE = {{
     // Non multiple of tile size
     {513, 257, 769},
 }};
+#endif
 
 void naive_kernel(const float* A, const float* B, float* C, int M, int K,
                   int N) {
