@@ -10,6 +10,7 @@
  * C: M x N
  * CTA output tile: BM x BN
  * K tile: BK
+ *
  * Each CTA computes a BM x BN output tile. It processes the K dimension
  * in chunks of BK, staging the corresponding A and B tiles in shared memory.
  *
@@ -110,7 +111,8 @@ __global__ void tiled_sgemm_kernel(const float* __restrict__ A,
         __syncthreads();
     }
 
-    // Store the output tile. Threads write their owned rows in the same column.
+    // Store the final output tile. Threads write their owned rows in the same
+    // column.
 #pragma unroll
     for (int r = 0; r < ROWS_PER_THREAD; r++) {
         const int local_row = r * THREADS_M + ty;

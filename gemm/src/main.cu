@@ -19,6 +19,7 @@
 
 #include "kernels/naive_sgemm.cuh"
 #include "kernels/tiled_sgemm.cuh"
+#include "kernels/tiled_sgemm_double_buffer.cuh"
 #include "utils/benchmark.cuh"
 
 struct BenchmarkMatrixSize {
@@ -74,6 +75,13 @@ void tiled_kernel(const float* A, const float* B, float* C, int M, int K,
     launch_tiled_sgemm_compact<BM, BN, BK, THREADS_M>(A, B, C, M, K, N);
 }
 
+template <int BM, int BN, int BK, int THREADS_M>
+void tiled_double_buffer_kernel(const float* A, const float* B, float* C, int M,
+                                int K, int N) {
+    launch_tiled_sgemm_double_buffer_compact<BM, BN, BK, THREADS_M>(A, B, C, M,
+                                                                    K, N);
+}
+
 void run_benchmark(int M, int K, int N, int warmup_runs, int benchmark_runs) {
     printf("\n");
     printf("============================================================\n");
@@ -107,6 +115,25 @@ void run_benchmark(int M, int K, int N, int warmup_runs, int benchmark_runs) {
 
     benchmark.run_kernel("Tiled 128_64_32_16", tiled_kernel<128, 64, 32, 16>, M,
                          K, N, warmup_runs, benchmark_runs);
+
+    printf("Running tiled SGEMM with double buffer...\n");
+
+    benchmark.run_kernel("DB 32_32_32_8",
+                         tiled_double_buffer_kernel<32, 32, 32, 8>, M, K, N,
+                         warmup_runs, benchmark_runs);
+
+    benchmark.run_kernel("DB 64_32_32_8",
+                         tiled_double_buffer_kernel<64, 32, 32, 8>, M, K, N,
+                         warmup_runs, benchmark_runs);
+
+    benchmark.run_kernel("DB 64_64_32_8",
+                         tiled_double_buffer_kernel<64, 64, 32, 8>, M, K, N,
+                         warmup_runs, benchmark_runs);
+
+    // Might fail if shared memory exceeds 48KB limit
+    benchmark.run_kernel("DB 128_64_32_8",
+                         tiled_double_buffer_kernel<128, 64, 32, 8>, M, K, N,
+                         warmup_runs, benchmark_runs);
 
     benchmark.print_results();
 }
