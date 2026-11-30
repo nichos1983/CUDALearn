@@ -21,9 +21,6 @@
 #include "kernels/tiled_sgemm.cuh"
 #include "utils/benchmark.cuh"
 
-// For fast profile
-// #define DEBUG_FAST_PROFILE_MATRIX_1024
-
 struct BenchmarkMatrixSize {
     int M;
     int K;
@@ -51,11 +48,6 @@ constexpr std::array<BenchmarkMatrixSize, 8> MATRIX_SIZES_OF_DEFAULT_MODE = {{
 // Smaller workloads for easier kernel-level profiling.
 inline constexpr int WARMUP_RUNS_OF_PROFILE_MODE = 1;
 inline constexpr int BENCHMARK_RUNS_OF_PROFILE_MODE = 3;
-
-#ifdef DEBUG_FAST_PROFILE_MATRIX_1024
-constexpr std::array<BenchmarkMatrixSize, 1> MATRIX_SIZES_OF_PROFILE_MODE = {
-    {{1024, 1024, 1024}}};
-#else
 constexpr std::array<BenchmarkMatrixSize, 6> MATRIX_SIZES_OF_PROFILE_MODE = {{
     // Square matrices
     {256, 256, 256},
@@ -67,7 +59,9 @@ constexpr std::array<BenchmarkMatrixSize, 6> MATRIX_SIZES_OF_PROFILE_MODE = {{
     // Non multiple of tile size
     {513, 257, 769},
 }};
-#endif
+
+inline constexpr int PROFILE_SINGLE_MATRIX_SIZE_MIN = 0;
+inline constexpr int PROFILE_SINGLE_MATRIX_SIZE_MAX = 4096;
 
 void naive_kernel(const float* A, const float* B, float* C, int M, int K,
                   int N) {
@@ -117,6 +111,20 @@ void run_benchmark(int M, int K, int N, int warmup_runs, int benchmark_runs) {
     benchmark.print_results();
 }
 
+/**
+ * @brief main
+ *
+ * Usage:
+ * 1. ./main
+ *    - Run in default mode.
+ * 2. ./main -profile
+ *    - Run in profile mode. Profile mode tests smaller matrices with few
+ * runs to reduce overall profiling overhead.
+ * 3. ./main -profile single_matrix_size
+ *    - Run in profile mode and test one single square matrix size which is
+ * specified by single_matrix_size. single_matrix_size is an integer in
+ * range: (PROFILE_SINGLE_MATRIX_SIZE_MIN, PROFILE_SINGLE_MATRIX_SIZE_MAX].
+ */
 int main(int argc, char* argv[]) {
     printf("\n");
     printf("============================================================\n");
@@ -130,7 +138,21 @@ int main(int argc, char* argv[]) {
     const bool use_profile_mode =
         (argc > 1 && std::string(argv[1]) == "-profile");
 
+    int single_matrix_size = 0;
+    if (use_profile_mode && argc > 2) {
+        single_matrix_size = std::stoi(argv[2]);
+        if (single_matrix_size <= PROFILE_SINGLE_MATRIX_SIZE_MIN ||
+            single_matrix_size > PROFILE_SINGLE_MATRIX_SIZE_MAX) {
+            printf("Invalid matrix size %d. Must be in range(%d, %d]\n",
+                   single_matrix_size, PROFILE_SINGLE_MATRIX_SIZE_MIN,
+                   PROFILE_SINGLE_MATRIX_SIZE_MAX);
+            return -1;
+        }
+    }
+
     printf("Using %s mode...\n", use_profile_mode ? "profile" : "default");
+    if (use_profile_mode && single_matrix_size > 0)
+        printf("Test single matrix size %d...\n", single_matrix_size);
 
     int warmup_runs = use_profile_mode ? WARMUP_RUNS_OF_PROFILE_MODE
                                        : WARMUP_RUNS_OF_DEFAULT_MODE;
@@ -139,8 +161,12 @@ int main(int argc, char* argv[]) {
 
     auto matrix_sizes = [&]() -> std::vector<BenchmarkMatrixSize> {
         if (use_profile_mode) {
-            return {MATRIX_SIZES_OF_PROFILE_MODE.begin(),
-                    MATRIX_SIZES_OF_PROFILE_MODE.end()};
+            if (single_matrix_size > 0)
+                return {{single_matrix_size, single_matrix_size,
+                         single_matrix_size}};
+            else
+                return {MATRIX_SIZES_OF_PROFILE_MODE.begin(),
+                        MATRIX_SIZES_OF_PROFILE_MODE.end()};
         }
         return {MATRIX_SIZES_OF_DEFAULT_MODE.begin(),
                 MATRIX_SIZES_OF_DEFAULT_MODE.end()};
