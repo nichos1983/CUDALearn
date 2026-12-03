@@ -2,18 +2,14 @@
  * SGEMM Optimization Benchmark.
  *
  * Benchmarks:
+ * 0. cuBLAS for reference
  * 1. Naive
  * 2. Tiled
- * 3. Bank conflict free
- * 4. Double buffer
- * 5. Tensor core
- * 6. cuBLAS reference
+ * 3. Double buffer
  */
 
 #include <array>
 #include <cstdio>
-// #include <cmath>
-// #include <cstdlib>
 #include <string>
 #include <vector>
 
