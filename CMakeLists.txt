@@ -7,8 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 
-# 为 nvcc 统一设置编译选项（优化级别、架构、行号信息）
-# 架构 sm_86 对应你的 A10；-lineinfo 便于 Nsight 分析
+# 为 nvcc 统一设置编译选项
 add_compile_options(
     $<$<COMPILE_LANGUAGE:CUDA>:-O3>
     $<$<COMPILE_LANGUAGE:CUDA>:-arch=sm_86>
