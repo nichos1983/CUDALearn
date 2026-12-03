@@ -1,2 +1,2 @@
 #!/bin/sh
-./debug/vec_add
+../../build/misc/vec_add

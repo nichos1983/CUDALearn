@@ -1,5 +1,5 @@
-# Compiled files
-**/debug/
+# Build files
+build/
 
 # Profile files
 **/profile/
@@ -7,8 +7,10 @@
 # Clang config file
 .clangd
 
-# Build files
-build/
+# CMake + clangd
+cache/
+.cache/
+compile_commands.json
 
 # IDE
 # .vscode/*

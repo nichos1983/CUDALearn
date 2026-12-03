@@ -1,2 +1,2 @@
 #!/bin/sh
-./debug/shared_mem
+../../build/misc/shared_mem

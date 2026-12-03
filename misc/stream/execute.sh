@@ -1,2 +1,2 @@
 #!/bin/sh
-./debug/stream
+../../build/misc/stream

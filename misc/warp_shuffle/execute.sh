@@ -1,2 +1,2 @@
 #!/bin/sh
-./debug/warp_shuffle
+../../build/misc/warp_shuffle

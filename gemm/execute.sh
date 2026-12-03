@@ -1,2 +1,2 @@
 #!/bin/sh
-./debug/main
+../build/gemm/sgemm_bench
