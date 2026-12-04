@@ -339,7 +339,7 @@ CTA 线程数 = THREADS_M × BN
 
 从 Nsight Compute 的 Summary 中截取了 512 方阵下的核心参数汇总：
 
-| Demangled Name | Duration (ms) | Compute Thro (%) | Memory Thro (%) | # Registers | Grid Size | Block Size |
+| Demangled Name | Duration (ms) | Compute Throughput (%) | Memory Throughput (%) | # Registers | Grid Size | Block Size |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | ampere_sgemm_64x32_sliced1x4_nn | 0.05 | 59.66 | 59.66 | 82 | 8, 16, 1 | 256, 1, 1 |
 | **void tiled_sgemm_kernel\<32, 32, 32, 8\>** | 0.11 | 75.55 | 75.55 | 40 | 16, 16, 1 | 32, 8, 1 |
@@ -474,7 +474,7 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 | L2 Compression Input Sectors | 0 | L2 Compression Success Rate [%] | 0 |
 | L2 Compression Ratio | 0 | - | - |
 
-**[2465] Memory Workload Analysis** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2465.jpg))
+> 原始截图：[点击查看 [2465] 原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2465.jpg)
 
 **[2501] Memory Workload Analysis:**
 | 指标 | 值 | 指标 | 值 |
@@ -485,7 +485,7 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 | L2 Compression Input Sectors | 0 | L2 Compression Success Rate [%] | 0 |
 | L2 Compression Ratio | 0 | - | - |
 
-**[2501] Memory Workload Analysis** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2501.jpg))
+> 原始截图：[点击查看 [2501] 原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2501.jpg)
 
 配置 [2501] 出现了 Shared Memory Bank Conflict 警告，而配置 [2465] 没有。
 
@@ -504,7 +504,7 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 | Other | - | - | 32,768 | 2.11 | 0 |
 | Total | 13,631,488 | 13,631,488 | 22,055,767 | 56.90 | 0 |
 
-**[2465] Shared Memory Table** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_table_2465.jpg))
+> 原始截图：[点击查看 [2465] 原图](assets/tiled_gemm/tiled_ncu_memory_table_2465.jpg))
 
 **[2501] Shared Memory Table:**
 | 类型 | Instructions | Requests | Wavefronts | % Peak | Bank Conflicts |
@@ -517,7 +517,7 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 | Other | - | - | 254,127 | 2.19 | 108,288 |
 | Total | 11,272,192 | 11,272,192 | 19,914,927 | 51.56 | 108,288 |
 
-**[2501] Shared Memory Table** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_table_2501.jpg))
+> 原始截图：[点击查看 [2501] 原图](assets/tiled_gemm/tiled_ncu_memory_table_2501.jpg)
 
 **指标分析：**
 
@@ -548,15 +548,15 @@ https://docs.nvidia.com/nsight-compute/ComputeTriage/
 在 single buffer 下，生产者和消费者只能串行执行。生产者写数据，消费者读数据。两者在数据上有前后依赖关系。一方工作时另一方在等待。
 
 ```text
-生产者：[写数据 1] -> [等待] -> [写数据 2] -> [等待] ...
-消费者：[等待] -> [读数据 1] -> [等待] -> [读数据 2] ...
+生产者：[写数据1] -> [等待]    -> [写数据2] ->  [等待]    ...
+消费者：[等待]    -> [读数据1] -> [等待]    -> [读数据2] ...
 ```
 
 使用双缓冲后，生产者和消费者可以并行执行，达到一个简单的两级流水线的效果。由于两者工作的 buffer 不能互相干扰，因此需要两个 buffer。等每个阶段生产者写完一次数据，且消费者读完一次数据，就交换 buffer，这是一个同步点（sync point）。
 
 ```text
-生产者：[写数据 1] -> [读数据 2] -> [写数据 3] -> [写数据 4] ...
-消费者：[等待] -> [读 data 1] -> [读 data 2] -> [读 data 3] ...
+生产者：[写数据1] -> [读数据2] -> [写数据3] -> [写数据4] ...
+消费者：[等待]    -> [读数据1] -> [读数据2] -> [读数据3] ...
 ```
 
 在 GPU 计算的场景中，站在共享内存的视角看：
@@ -582,9 +582,9 @@ https://docs.nvidia.com/nsight-compute/ComputeTriage/
 三者的流程图：
 
 ```text
-音视频：  解码器(写) -> [Ping-Pong Buffer] -> 播放器(读)
-游戏渲染： GPU 渲染(写) -> [Front&Back Buffer] -> 显示器(读)
-CUDA GEMM：访存指令(写) -> [Shared Memory]   -> SM 算力(读)
+音视频：    解码器(写)   -> [Ping-Pong Buffer]  -> 播放器(读)
+游戏渲染：  GPU渲染(写)  -> [Front&Back Buffer] -> 显示器(读)
+CUDA GEMM：访存指令(写) -> [Shared Memory]     -> SM算力(读)
 ```
 
 ### 测试和初步分析
