@@ -2,6 +2,8 @@
 
 ## 📖 目录
 
+## 📖 目录
+
 - [工程说明](#工程说明)
 - [工程目录和文件说明](#工程目录和文件说明)
   - [/gemm 说明](#gemm-说明)
@@ -26,6 +28,17 @@
   - [问题](#问题)
   - [测试数据](#测试数据)
   - [Launch Statistics 和 Occupancy](#launch-statistics-和-occupancy)
+  - [Speed Of Light 和 Workload Analysis](#speed-of-light-和-workload-analysis)
+    - [A10 的理论带宽推导](#a10-的理论带宽推导)
+    - [Memory Throughput 和 DRAM Throughput](#memory-throughput-和-dram-throughput)
+  - [预期外的 Bank Conflicts](#预期外的-bank-conflicts)
+- [Tiled SGEMM with Double Buffer](#tiled-sgemm-with-double-buffer)
+  - [代码实现](#代码实现-1)
+  - [双缓冲的通用原理](#双缓冲的通用原理)
+  - [💡跨越不同时空的“双缓冲”](#跨越不同时空的双缓冲)
+  - [测试和初步分析](#测试和初步分析)
+  - [进一步分析](#进一步分析)
+- [What's Next?](#whats-next)
 
 ## 工程说明
 
@@ -168,9 +181,8 @@ CuBLAS SGEMM 作为工业级的高性能库，笔者将其作为基准测试，�
 
 ### Nsight Systems 的 Timeline View
 
-CUDA HW (0000:00:05.0 - NVIDIA A10)
-
 ```text
+CUDA HW (0000:00:05.0 - NVIDIA A10)
 83.3% Kernels
     89.0% naive_sgemm_kernel
         100.0% naive_sgemm_kernel(const float *, const float *, float *, int, int, int)
@@ -204,7 +216,7 @@ CUDA HW (0000:00:05.0 - NVIDIA A10)
 
 ### Nsight Systems 的 Stats System View
 
-![Nsight Systems Stats System View](assets/gemm/nsys_stats_system_view.png)
+![Nsight Systems Stats System View](assets/cublas/cublas_nsys_stats_system_view.jpg)
 
 结合前面的信息，整理得：
 
@@ -300,7 +312,7 @@ CTA 线程数 = THREADS_M × BN
 ### Summary 简要分析
 
 Nights Compute 的 Summary（矩阵为 512 方阵）
-![Nsight Compute Summary (512x512)](assets/gemm/ncu_summary_512.png)
+![Nsight Compute Summary (512x512)](assets/tiled_gemm/tiled_ncu_summary.jpg)
 
 几个结论：
 1. 表中的 `#Registers[register / thread]` 列为使用的寄存器数量，每个 kernel 对应的 `#Registers` 数值和前面的配置表格中的每线程处理元素个数成线性关系。
@@ -413,10 +425,10 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 前面的测试数据是用 `ncu --set detailed` 获得的。测试发现该模式下不会统计 bank conflicts 问题。于是用 `ncu --set full` 再次运行，查看 Memory Workload Analysis：
 
 [2465]:
-![Memory Workload Analysis 2465](assets/tiled_gemm/memory_workload_2465.png)
+![Memory Workload Analysis 2465](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2465.jpg)
 
 [2501]:
-![Memory Workload Analysis 2501](assets/tiled_gemm/memory_workload_2501.png)
+![Memory Workload Analysis 2501](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2501.jpg)
 
 配置 [2501] 出现了 Shared Memory Bank Conflict 警告，而配置 [2465] 没有。
 
@@ -425,10 +437,10 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 进一步观察 Memory Workload Analysis 项中的 Memory Table。
 
 [2465]:
-![Shared Memory Table 2465](assets/tiled_gemm/shared_memory_table_2465.png)
+![Shared Memory Table 2465](assets/tiled_gemm/tiled_ncu_memory_table_2465.jpg)
 
 [2501]:
-![Shared Memory Table 2501](assets/tiled_gemm/shared_memory_table_2501.png)
+![Shared Memory Table 2501](assets/tiled_gemm/tiled_ncu_memory_table_2501.jpg)
 
 **指标分析：**
 
@@ -476,7 +488,7 @@ https://docs.nvidia.com/nsight-compute/ComputeTriage/
 
 既然是两级流水线，就应尽量保证流水线中生产者和消费者的工作负载尽量均衡，避免出现一方忙碌另一方等待的情况。在我们实现 SGEMM，各种算子，甚至 AI Infra 的工作之一就是充分利用硬件和软件特性使得生产者和消费者都保持忙碌。在 GPU 计算的大部分场景中，由于计算很快，而存储访问较慢，就需要充分地让计算覆盖存储访问的延迟，避免计算等待存储访问的情况。
 
-### 跨越不同时空的“双缓冲”
+### 💡跨越不同时空的“双缓冲”
 
 扩展聊一点，由于笔者曾经从事过游戏渲染和嵌入式音视频编解码的工作，正好在这两个领域里也遇到过双缓冲技术，和 CUDA SGEMM 里的双缓冲有异曲同工之处，这让我有一种“他乡遇故知”的亲切感。虽然三者处于三个不同的技术领域和软件层级，但双缓冲蕴含的架构思维内核是完美同构的——**通过空间换时间，解耦慢速 IO 和快速计算，用流水线重叠来掩盖长延时。**
 
