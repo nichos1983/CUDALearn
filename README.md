@@ -1,7 +1,5 @@
 # CUDALearn
 
-# CUDALearn
-
 ## 📖 目录
 
 - [工程说明](#工程说明)
