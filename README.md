@@ -1,11 +1,10 @@
 # CUDALearn
 
-## 📖 目录
+# CUDALearn
 
 ## 📖 目录
 
 - [工程说明](#工程说明)
-- [工程目录和文件说明](#工程目录和文件说明)
   - [/gemm 说明](#gemm-说明)
   - [/misc 说明](#misc-说明)
 - [开发，构建和运行](#开发构建和运行)
@@ -15,23 +14,19 @@
   - [如何运行](#如何运行)
   - [如何性能测试](#如何性能测试)
 - [CuBLAS SGEMM](#cublas-sgemm)
-  - [Nsight Systems 的 Timeline View](#nsight-systems-的-timeline-view)
-  - [Nsight Systems 的 Stats System View](#nsight-systems-的-stats-system-view)
 - [Naive SGEMM](#naive-sgemm)
 - [Tiled SGEMM](#tiled-sgemm)
   - [代码实现](#代码实现)
   - [测试配置](#测试配置)
   - [初步分析](#初步分析)
     - [模板配置的最优值](#模板配置的最优值)
-  - [Summary 简要分析](#summary-简要分析)
-- [两个配置的对比分析](#两个配置的对比分析)
-  - [问题](#问题)
-  - [测试数据](#测试数据)
-  - [Launch Statistics 和 Occupancy](#launch-statistics-和-occupancy)
-  - [Speed Of Light 和 Workload Analysis](#speed-of-light-和-workload-analysis)
-    - [A10 的理论带宽推导](#a10-的理论带宽推导)
-    - [Memory Throughput 和 DRAM Throughput](#memory-throughput-和-dram-throughput)
-  - [预期外的 Bank Conflicts](#预期外的-bank-conflicts)
+    - [Summary 简要分析](#summary-简要分析)
+  - [两个配置的对比分析](#两个配置的对比分析)
+    - [问题](#问题)
+    - [测试数据](#测试数据)
+    - [Launch Statistics 和 Occupancy](#launch-statistics-和-occupancy)
+    - [Speed Of Light 和 Workload Analysis](#speed-of-light-和-workload-analysis)
+    - [预期外的 Bank Conflicts](#预期外的-bank-conflicts)
 - [Tiled SGEMM with Double Buffer](#tiled-sgemm-with-double-buffer)
   - [代码实现](#代码实现-1)
   - [双缓冲的通用原理](#双缓冲的通用原理)
@@ -66,8 +61,6 @@ CUDALearn/
 └── clean_build.sh    # 删除构建目录下的所有文件
 ```
 
-## 工程目录和文件说明
-
 ### /gemm 说明
 
 目录 /gemm 的代码，笔者以工业级代码为目标，追求框架性，代码质量和风格。对不同数据做了一定量的性能测试，并将分析结果记录成本文档。
@@ -84,14 +77,17 @@ https://github.com/holtwood-systems/cuda-foundations/blob/master/01-sgemm-tutori
 4. 消除硬编码，常量统一配置管理。
 5. 改进代码健壮性，使用部分新版C++语法，修复错误注释。
 
+
 **逻辑优化**
 1. 删减部分统计某些运行性能的逻辑。相应地，详细性能结果用Nsight工具分析。
 2. 增加测试数据类型，比如测试非方阵尺寸以验证逻辑正确性。
 3. 提供 default 和 profile 两种模式，profile 模式下测试更小尺寸的矩阵，以减少性能测试时间。
 4. 优化测试结果打印格式，增加部分调试日志以方便查错。
 
+
 **Kernel**
 1. 重新实现所有 kernel。
+
 
 ### /misc 说明
 
@@ -111,6 +107,7 @@ https://github.com/holtwood-systems/cuda-foundations/blob/master/01-sgemm-tutori
 
 1. 从有 cuda 环境的 linux 机器上下载 cuda 头文件，存放到本地，常见目录为：
 
+
 ```text
 cuda/
 ├── src/
@@ -120,6 +117,7 @@ cuda/
 
 2. 确保工程根目录的 `scripts/.clangd_cuda_stub.h` 文件存在。该文件用于让 `clang` 识别 `kernel` 函数调用时的 `<<< >>>` 语法。
 3. 复制工程根目录下的 `.clangd.template` 文件，命名为 `.clangd`，将文件内容中的这两处改为你的本地路径：
+
 
 ```yaml
 CompileFlags:
@@ -132,6 +130,7 @@ CompileFlags:
 ```
 
 4. 确保 clang 已安装和常规配置已完成，就能获得和有真实 cuda 环境一样的开发环境。
+
 
 ### 运行和测试环境
 
@@ -156,12 +155,15 @@ CompileFlags:
 
 GEMM 提供了三种运行方式，对应不同的命令行参数：
 1. `./sgemm_bench`
+
    - 以 default 默认模式执行，等同于执行 `./execute.sh`
    - 该模式下会测试一组更大的矩阵和更多的迭代测试次数，具体配置见 `main.cu`。
 2. `./sgemm_bench -profile`
+
    - 以 profile 模式执行。
    - 该模式下会测试一组更小的矩阵和更少的迭代测试次数，以节省测试时间。具体配置见 `main.cu`。
 3. `./sgemm_bench -profile single_matrix_size`
+
    - 以 profile 模式执行，只测试单个尺寸的方阵，以节省测试时间。
    - `single_matrix_size`: 测试的方阵尺寸，比如 1024。
 
@@ -196,9 +198,12 @@ CUDA HW (0000:00:05.0 - NVIDIA A10)
         100.0% ampere_sgemm_32x32_sliced1x4_nn
 ```
 
+> 原始截图：[点击查看 Timeline View 原始截图](assets/cublas/cublas_nsys_timeline_view.jpg)
+
 其中，`naive_sgemm_kernel` 为自己实现的版本，目前忽略。观察由 cuBLAS 产生的几个函数调用，有以下初步结论：
 1. 代码中对 cuBLAS GEMM 的调用只有一个入口，即 `cublasSgemm` 函数，但在底层实际调用了 4 个不同的函数执行。函数名中有 ampere 架构信息，且不同的矩阵大小对应不同的函数。这说明 cuBLAS 会根据不同的架构及矩阵尺寸选择不同的二进制实现。
 2. 方阵维度为 2048 时，调用了 CUTLASS SIMT kernel。
+
 
 根据 cuBLAS 函数名的信息，做整理推断：
 
@@ -214,9 +219,25 @@ CUDA HW (0000:00:05.0 - NVIDIA A10)
 2. `nn` 表示两个矩阵都不做转置。
 3. `cutlass_80_simt_sgemm_256x128_8x4_nn_align1` 中的 `simt` 表示是 SIMT FP32 GEMM，不是 Tensor Core GEMM。
 
+
 ### Nsight Systems 的 Stats System View
 
-![Nsight Systems Stats System View](assets/cublas/cublas_nsys_stats_system_view.jpg)
+将报告中的数据整理如下：
+
+| Name | Total Time (us) | Instances | GridXYZ | BlockXYZ | Avg (us) | Med (us) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| ampere_sgemm_128x64_nn | 798.949 | 5 | 8 16 5 | 128 1 1 | 159.789 | 159.649 |
+| ampere_sgemm_32x32_sliced1x4_nn | 40.384 | 5 | 8 8 1 | 128 1 1 | 8.076 | 8.000 |
+| ampere_sgemm_64x32_sliced1x4_nn | 131.745 | 5 | 8 16 1 | 256 1 1 | 26.349 | 26.496 |
+| naive_sgemm_kernel (32x32) | 40.476 | 4 | 32 64 1 | 32 32 1 | 10.119 | 10.052 |
+| naive_sgemm_kernel (64x64) | 40.085 | 4 | 64 64 1 | 32 32 1 | 10.021 | 9.980 |
+| naive_sgemm_kernel (32x32, 1024) | 4.723 | 4 | 32 32 1 | 32 32 1 | 1.181 | 1.179 |
+| naive_sgemm_kernel (16x16, 1024) | 637.956 | 4 | 16 16 1 | 32 32 1 | 159.489 | 159.473 |
+| naive_sgemm_kernel (8x8) | 85.537 | 4 | 8 8 1 | 32 32 1 | 21.384 | 21.376 |
+| void cutlass::Kernel2 (64x4) | 5.013 | 5 | 64 4 1 | 256 1 1 | 1.003 | 1.003 |
+| void cutlass::Kernel2 (128x1) | 4.664 | 5 | 128 1 1 | 256 1 1 | 932.760 | 932.805 |
+
+> 原始截图：[点击查看 Stats System View 原始截图](assets/cublas/cublas_nsys_stats_system_view.jpg)
 
 结合前面的信息，整理得：
 
@@ -234,10 +255,12 @@ CUDA HW (0000:00:05.0 - NVIDIA A10)
 3. **(7)**：每 CTA 线程数，为 Block XYZ 维度的乘积。
 4. **(8)**：每线程平均处理的元素个数，数值由(3)和(7)决定：`(8) = (3) / (7)`。
 
+
 从整理的数据可看出：
 1. 矩阵尺寸小 -> Tile 尺寸小，矩阵尺寸大 -> Tile 尺寸大。
 2. Tile 尺寸变化时，CTA 数量在区间[64, 256]。而 A10 的 SM 数量为 72。推测 CTA 数量一般至少保证不比 72 少太多，以保证一波 Block 能基本填满这些 SM。
 3. 矩阵尺寸增加到 2048 时，cuBLAS 转向调用 cutlass 模板库。
+
 
 对以上结论的分析推断：
 
@@ -266,6 +289,7 @@ Naive SGEMM 为最简单的 GEMM kernel 实现，每个线程负责计算一个�
 3. **解耦矩阵的逻辑列数和物理存储跨度**：增加 Leading Dimensions 参数，以应对求分块矩阵等场景。
 4. **去除 `tiled_sgemm_kernel_scaled` 的实现**：该实现只是为了提供完整的 GEMM 语义，涉及的性能特点和优化机制和 tiled sgemm 并无区别。
 5. **测试多组模板参数以观察性能并找出最优参数组**：对 BM, BN, BK, THREADS_M 模板参数做了不同数值的组合测试，以分析优化性能。
+
 
 ### 测试配置
 
@@ -305,29 +329,43 @@ CTA 线程数 = THREADS_M × BN
 1. 该数据取自 default 模式下运行时用 event 统计的输出 log，其每个 kernel 的耗时数值略大于 nsys 工具统计出的每个 kernel 的运行时间。但由于 log 搜集数据较方便，且 Kernel 不同模板参数之间的相对时间大小和 nsys 中反应的相对时间完全一样，所以分析结论仍是可靠的。
 2. Kernel 配置中的 Tile 为 BM×BN。因为 BK 均为 32，所以省略。
 
+
 **结论：**
 1. 随着计算矩阵的尺寸变大，最优值从配置 A 逐渐过渡到 D，而配置 A 到配置 D 的 Tile 逐渐变大，CTA 线程数也分阶段变大。
 2. 上述结论和前面 cuBLAS 选择 Tile 尺寸的规律一致。
 
-### Summary 简要分析
 
-Nights Compute 的 Summary（矩阵为 512 方阵）
-![Nsight Compute Summary (512x512)](assets/tiled_gemm/tiled_ncu_summary.jpg)
+#### Summary 简要分析
+
+从 Nsight Compute 的 Summary 中截取了 512 方阵下的核心参数汇总：
+
+| Demangled Name | Duration (ms) | Compute Thro (%) | Memory Thro (%) | # Registers | Grid Size | Block Size |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| ampere_sgemm_64x32_sliced1x4_nn | 0.05 | 59.66 | 59.66 | 82 | 8, 16, 1 | 256, 1, 1 |
+| **void tiled_sgemm_kernel\<32, 32, 32, 8\>** | 0.11 | 75.55 | 75.55 | 40 | 16, 16, 1 | 32, 8, 1 |
+| **void tiled_sgemm_kernel\<64, 32, 32, 8\>** | 0.09 | 67.39 | 67.39 | 64 | 16, 8, 1 | 32, 8, 1 |
+| **void tiled_sgemm_kernel\<64, 64, 32, 8\>** | 0.10 | 58.75 | 58.75 | 64 | 8, 8, 1 | 64, 8, 1 |
+| **void tiled_sgemm_kernel\<128, 64, 32, 8\>** | 0.15 | 31.14 | 31.14 | 80 | 8, 4, 1 | 64, 8, 1 |
+| **void tiled_sgemm_kernel\<128, 64, 32, 16\>** | 0.17 | 32.99 | 32.99 | 64 | 8, 4, 1 | 64, 16, 1 |
+| ampere_sgemm_128x64_nn | 0.24 | 69.10 | 58.34 | 122 | 8, 16, 5 | 128, 1, 1 |
+
+> 原始截图：[点击查看 Summary 原始截图](assets/tiled_gemm/tiled_ncu_summary.jpg)
 
 几个结论：
 1. 表中的 `#Registers[register / thread]` 列为使用的寄存器数量，每个 kernel 对应的 `#Registers` 数值和前面的配置表格中的每线程处理元素个数成线性关系。
 2. Grid size 为 8×4 和 8×8 的 kernel，Nsight 会提示 Small Grid，因为 block 数量小于 SM 的数量 72。
 3. 对于大部分 Tile kernel，Nsight 会提示 Tail Effect。因为 block 数量不是 72 的整数倍，且 wave 数量太少（该测试中一般为 1~2 个 full wave 和最后 1 个 partial wave）。
 
-## 两个配置的对比分析
 
-### 问题
+### 两个配置的对比分析
+
+#### 问题
 
 根据模板配置的最优值的表格，可知对于 1024 方阵，最优配置是 C. Tile 64×64，表格中耗时 0.332，配置 D. Tile 128×64 (THREADS_M 8) 表格中耗时 0.345。
 
 由于更大的 Tile 能带来更好的数据复用，从这个角度说，配置 D 的性能更可能优于 C。然而实测结果表明配置 C 的性能更好，所以我们分析下原因。
 
-### 测试数据
+#### 测试数据
 
 为简化测试分析，只比较下面两组配置：
 
@@ -344,10 +382,9 @@ Nights Compute 的 Summary（矩阵为 512 方阵）
 ```
 
 以 profile 模式运行 ncu，ncu 以 `--set detailed` 模式运行（后续分析 bank conflicts 时以 `--set full` 模式运行）。Nsight compute 的 Details 报告详细见文件：
-- `assets/tiled_gemm/Tiled ncu Detailed 2465.jpg`
-- `assets/tiled_gemm/Tiled ncu Detailed 2501.jpg`
+> 原始截图：[点击查看 Tiled 2465 详细报告](assets/tiled_gemm/tiled_ncu_detailed_2465.jpg) | [点击查看 Tiled 2501 详细报告](assets/tiled_gemm/tiled_ncu_detailed_2501.jpg)
 
-### Launch Statistics 和 Occupancy
+#### Launch Statistics 和 Occupancy
 
 选取了以下核心指标：
 
@@ -363,18 +400,22 @@ Nights Compute 的 Summary（矩阵为 512 方阵）
 
 指标分析和一些交叉验证：
 1. **Registers Per Thread**
+
    - [2501] 根据代码计算得每个线程算 16 个输出，因此需要更多的寄存器。
    - [2465] 根据代码计算得每个线程算 8 个输出，因此需要更少的寄存器。
 2. **Static Shared Memory**
+
    - [2501] 共享内存使用量：`As(128*32) + Bs(32*64) = 4096 + 2048 = 6144` 个 float，即 24.58 KB。
    - [2465] 共享内存使用量：`As(64*32) + Bs(32*64) = 2048 + 2048 = 4096` 个 float，即 16.38 KB。
 3. **Block Limit Registers**
+
    - [2501] 的 Block Limit Registers 计算：
      - A10 每个 SM 有 65536 个寄存器。
      - 每个 Block 有 512 个线程，每个线程需要 80 个寄存器，每个 Block 总共需要 `512 * 80 = 40960` 个寄存器。
      - 每个 SM 能放寄存器的个数：`65536 / 40960 = 1.6`，向下取整为 1 个 Block。
    - [2465] 的每个 Block 需要 `512 * 64 = 32768` 个，`65536 / 32768 = 2`，能放 2 个 Block。
 4. **Theoretical Occupancy**
+
    - [2465] 的 Theoretical Occupancy 计算：
      - A10 的最大活跃 warp 数为 48。
      - 配置 C. Tile 64×64 对应的 Block 维度（CTA 线程数）为 `THREADS_M × BN = 8 × 64 = 512`，包含的 warp 数为 `512 / 32 = 16`，即一个 block 包含 16 个 warp。
@@ -382,12 +423,13 @@ Nights Compute 的 Summary（矩阵为 512 方阵）
      - Theoretical Occupancy = `16 × 2 / 48 = 66.67%`。
    - [2501] 相比 [2465]，Block Limit Registers 从 2 变为了 1，其他条件不变，因此 [2501] 的 Theoretical Occupancy 为 [2465] 的一半 `33.33%`。
 5. **Achieved Occupancy**
+
    - 受 Theoretical Occupancy 的约束，该项指标 [2465] 也优于 [2501]。
 
 **结论：**
 该表应该反应了 [2465] 性能优于 [2501] 的核心原因。在 [2501] 配置中，寄存器压力成了压倒性的限制条件（Register-bound）。每个 SM 只能容纳 1 个 Block（16 个 Warp），导致 SM 内部没有足够的线程来掩盖内存访问和 `__syncthreads` 的延迟。[2465] 虽然单 Block 的计算量减半，但成功将驻留 Block 数翻倍，大幅提升了延迟隐藏能力。
 
-### Speed Of Light 和 Workload Analysis
+#### Speed Of Light 和 Workload Analysis
 
 | 指标 | [2501] 128x64 | [2465] 64x64 |
 | :--- | :--- | :--- |
@@ -405,14 +447,13 @@ Nights Compute 的 Summary（矩阵为 512 方阵）
 2. 为什么在内存方面的指标 [2465] 也优于 [2501]？根据前面 occupancy 等分析，[2465] 相比 [2501] 更好地利用了计算资源。具体地说，[2465] 每个 SM 能够同时驻留更多 Warp，因此在一个 SM 内可以同时发出更多访存请求、执行更多的内存访问。而两个配置的内存带宽都没打满。因此在内存利用率指标上 [2465] 也优于 [2501]，且在内存指标的领先幅度数值和计算指标的领先幅度数值类似。
 3. 两个配置在 Compute (SM) Throughput 和 Memory Throughput [%] 上都表现出同样的百分比数值，推测是某个底层瓶颈同时影响了两边的利用率，具体原因有待进一步分析。
 
-#### A10 的理论带宽推导
 
+**A10 的理论带宽推导**
 报告中 A10 的 DRAM Frequency 为 6.24Ghz。
 Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 理论带宽为 `6.24 × 48 × 2 = 600 GByte / s`。其中乘 2 是因为 DDR，一个时钟周期的上升沿和下降沿传输两次数据。计算出的理论带宽数据与官方标称一致。
 
-#### Memory Throughput [Gbyte/s] 和 DRAM Throughput
-
+**Memory Throughput [Gbyte/s] 和 DRAM Throughput**
 - [2465] 的 Memory Throughput 为：`600 × 5.99% = 35.94 GByte / s`，和 DRAM Throughput 项数据基本一致。
 - [2501] 的 Memory Throughput 为：`600 × 5.81% = 34.86 GByte / s`，和 DRAM Throughput 项数据基本一致。
 - ncu 报告中的 Memory Throughput 数值和用 default 模式运行下来的 Log 数值基本一致（log 中的 GByte / s 略高于 ncu 的数值）。
@@ -420,15 +461,31 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 **结论：**
 该表在内存指标上继续反应了 [2465] 的性能优于 [2501]，且核心原因是 [2465] 的计算性能优于 [2501]，且两者在内存利用率上都没有达到饱和，因此在内存指标上 [2465] 的性能也优于 [2501]。
 
-### 预期外的 Bank Conflicts
+#### 预期外的 Bank Conflicts
 
 前面的测试数据是用 `ncu --set detailed` 获得的。测试发现该模式下不会统计 bank conflicts 问题。于是用 `ncu --set full` 再次运行，查看 Memory Workload Analysis：
 
-[2465]:
-![Memory Workload Analysis 2465](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2465.jpg)
+**[2465] Memory Workload Analysis:**
+| 指标 | 值 | 指标 | 值 |
+| :--- | :--- | :--- | :--- |
+| Memory Throughput [Gbyte/s] | 36.14 | Mem Busy [%] | 59.78 |
+| L1/TEX Hit Rate [%] | 0.74 | Max Bandwidth [%] | 76.00 |
+| L2 Hit Rate [%] | 90.01 | Mem Pipes Busy [%] | 76.00 |
+| L2 Compression Input Sectors | 0 | L2 Compression Success Rate [%] | 0 |
+| L2 Compression Ratio | 0 | - | - |
 
-[2501]:
-![Memory Workload Analysis 2501](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2501.jpg)
+**[2465] Memory Workload Analysis** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2465.jpg))
+
+**[2501] Memory Workload Analysis:**
+| 指标 | 值 | 指标 | 值 |
+| :--- | :--- | :--- | :--- |
+| Memory Throughput [Gbyte/s] | 34.74 | Mem Busy [%] | 53.73 |
+| L1/TEX Hit Rate [%] | 0.00 | Max Bandwidth [%] | 63.32 |
+| L2 Hit Rate [%] | 87.52 | Mem Pipes Busy [%] | 63.32 |
+| L2 Compression Input Sectors | 0 | L2 Compression Success Rate [%] | 0 |
+| L2 Compression Ratio | 0 | - | - |
+
+**[2501] Memory Workload Analysis** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_workload_analysis_2501.jpg))
 
 配置 [2501] 出现了 Shared Memory Bank Conflict 警告，而配置 [2465] 没有。
 
@@ -436,11 +493,31 @@ Log 打印里 Memory Bus Width 为 384 bits，即 `384 / 8 = 48 bytes`。
 
 进一步观察 Memory Workload Analysis 项中的 Memory Table。
 
-[2465]:
-![Shared Memory Table 2465](assets/tiled_gemm/tiled_ncu_memory_table_2465.jpg)
+**[2465] Shared Memory Table:**
+| 类型 | Instructions | Requests | Wavefronts | % Peak | Bank Conflicts |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Shared Load | 12,582,912 | 12,582,912 | 20,974,423 | 54.11 | 0 |
+| Shared Load Matrix | 0 | 0 | 0 | 0 | 0 |
+| Shared Store | 1,048,576 | 1,048,576 | 1,048,576 | 0.68 | 0 |
+| Shared Store From Global Load | 0 | 0 | 0 | 0 | 0 |
+| Shared Atomic | 0 | 0 | 0 | 0 | 0 |
+| Other | - | - | 32,768 | 2.11 | 0 |
+| Total | 13,631,488 | 13,631,488 | 22,055,767 | 56.90 | 0 |
 
-[2501]:
-![Shared Memory Table 2501](assets/tiled_gemm/tiled_ncu_memory_table_2501.jpg)
+**[2465] Shared Memory Table** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_table_2465.jpg))
+
+**[2501] Shared Memory Table:**
+| 类型 | Instructions | Requests | Wavefronts | % Peak | Bank Conflicts |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Shared Load | 10,485,760 | 10,485,760 | 18,874,368 | 48.87 | 0 |
+| Shared Load Matrix | 0 | 0 | 0 | 0 | 0 |
+| Shared Store | 786,432 | 786,432 | 786,432 | 0.51 | 0 |
+| Shared Store From Global Load | 0 | 0 | 0 | 0 | 0 |
+| Shared Atomic | 0 | 0 | 0 | 0 | 0 |
+| Other | - | - | 254,127 | 2.19 | 108,288 |
+| Total | 11,272,192 | 11,272,192 | 19,914,927 | 51.56 | 108,288 |
+
+**[2501] Shared Memory Table** ([点击查看原图](assets/tiled_gemm/tiled_ncu_memory_table_2501.jpg))
 
 **指标分析：**
 
@@ -512,7 +589,7 @@ CUDA GEMM：访存指令(写) -> [Shared Memory]   -> SM 算力(读)
 
 ### 测试和初步分析
 
-详细报告见该目录：`assets/double_buffer_tiled_gemm/`
+> 详细报告见该目录：[点击查看 Double Buffer NCU 报告](assets/double_buffer_tiled_gemm/)
 
 选取了下面配置做观察分析：
 
@@ -550,6 +627,7 @@ CUDA GEMM：访存指令(写) -> [Shared Memory]   -> SM 算力(读)
 6. 不论上述推测正确与否，真正卡死 block 数量的是 **Block Limit Registers**，两种配置下均小于 Block Limit Shared Mem。因此双缓冲算法并没有因为共享内存的限制而降低实际驻留的 block 数量。
 7. **Bank Conflicts Other 指标上**，单缓冲为 0，双缓冲不为 0。这个 Other 项在前面的 `<Tiled SGEMM 里的预期外的 Bank Conflicts>` 章节里出现过，表现和单缓冲在大的 BM×BN 配置下类似，原因前面做过推测分析，尚未证实确认。
 
+
 ### 进一步分析
 
 对于双缓冲算法对比单缓冲算法没有性能提升的问题，继续分析。
@@ -557,6 +635,7 @@ CUDA GEMM：访存指令(写) -> [Shared Memory]   -> SM 算力(读)
 1. 从计算吞吐，访存吞吐，实际 Occupancy 几个指标上看，双缓冲相比单缓冲算法没有实质性提升。也就是说，单缓冲配置下 SM 硬件层面的多 Warp 并发已充分掩盖了访存延迟。事实上，在 Ampere 架构上，硬件调度器的零开销上下文切换已经能很好地处理覆盖访存延迟。以笔者自己的理解，双缓冲的目的也是让当前 tile 的计算和下一个 tile 的访存重叠，以提高并行度，本质上与多 Warp 调度并发在做同一件事。那么这几个指标显示单缓冲已经有了较高的计算吞吐，访存吞吐和 occupancy，那么双缓冲在此基础上无法进一步提升就是符合逻辑的。
 2. 对于单缓冲和双缓冲，寄存器都是限制 block 数量的最大短板，在 `64 × 64` 配置下，Block Limit Registers = 2。受此约束，双缓冲无法进一步提高并行度。进一步推测，在此极限压力下，同步拷贝（LDG 加载到寄存器再 STS 存入 SMEM）需要大量空闲寄存器来支持编译器的指令级并行重排（ILP）。编译器为了防溢出，放弃了将预取与计算交织，导致代码逻辑上是双缓冲，底层 SASS 依然串行。该推测需要进一步实验观察来证实。
 3. 使用双缓冲后，出现了少量 Bank Conflicts，分类项为 Other。这问题在 Tiled SGEMM 的分析里出现过，这里不赘述。这些 Bank Conflicts 一定程度上降低双缓冲的性能。数值上看，32×32 配置里双缓冲相比 64×64 配置的双缓冲的 bank conflicts 次数更多，可能一定程度上解释了 32×32 配置里双缓冲的性能下降更多一些。
+
 
 至此，实验证明了单纯地增加双缓冲技术未必能提高性能。在通用的性能优化层面上，**性能优化必须以实测结果为准，分析时综合考虑多方面因素的影响，找出核心瓶颈，再对症下药。**
 
@@ -575,5 +654,6 @@ GEMM 的优化到此远没有结束。GEMM 作为 AI 基础设施中的核心算
 2. 实现 TensorCore 版本 GEMM，做性能测试，和已有的实现做对比。
 3. 已有的实现仍有优化余地，寻求更优的参数配置，提高计算吞吐，访存吞吐，occupancy 等。
 4. 综合所有技巧将自己实现的 GEMM 性能提高至 cuBLAS 版本的 70%~90%。
+
 
 感谢您的阅读!
