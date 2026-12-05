@@ -77,6 +77,7 @@ CUDALearn/
 目录 /gemm 的代码，是该工程的重点部分。笔者以工业级代码为目标，追求框架质量和代码质量。对不同数据做了一定量的性能测试，并将分析结果记录成本文档。
 
 Github cuda-foundations 工程的 sgemm-tutorial 的测试框架实现比较清晰，因此我在实现本工程的测试框架中参考了它的实现：
+
 https://github.com/holtwood-systems/cuda-foundations/blob/master/01-sgemm-tutorial/README.md
 
 但笔者对其做了较多的工程结构和逻辑上的改进，并重新实现了所有核心 gemm kernel。具体改动有：
@@ -603,9 +604,9 @@ https://docs.nvidia.com/nsight-compute/ComputeTriage/
 三者的流程图：
 
 ```text
-音视频：    解码器(写)   -> [Ping-Pong Buffer]  -> 播放器(读)
-游戏渲染：  GPU渲染(写)  -> [Front&Back Buffer] -> 显示器(读)
-CUDA GEMM：访存指令(写) -> [Shared Memory]     -> SM算力(读)
+音视频：    解码器(写)   -> [Ping-Pong Buffer]    -> 播放器(读)
+游戏渲染：  GPU渲染(写)  -> [Front & Back Buffer] -> 显示器(读)
+CUDA GEMM：访存指令(写) -> [Shared Memory]       -> SM算力(读)
 ```
 
 ### 测试和初步分析
