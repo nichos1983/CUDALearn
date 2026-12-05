@@ -66,7 +66,7 @@ CUDALearn/
 ├── assets/                  # ReadMe 文档里索引的资源文件
 ├── .clang-format            # Clang 代码风格规则配置文件
 ├── .clang-tidy              # Clang 代码静态检查规则配置文件
-├── .clangd.template         # Clangd 语言服务器配置文件模板，需根据自己开发环境修改
+├── .clangd.template         # Clangd 语言服务器配置文件模板
 ├── CMakeLists.txt           # CMake 全局配置文件
 ├── compile.sh               # 一键生成所有目标文件
 └── clean_build.sh           # 删除构建目录下的所有文件
