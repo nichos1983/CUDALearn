@@ -50,24 +50,24 @@
 
 ```text
 CUDALearn/
-├── gemm/                    # GEMM 实现
-│   └── src/kernels/
-│       ├── naive_sgemm.cuh  # Naive sgemm kernel
-│       ├── tiled_sgemm.cuh  # Tiled sgemm kernel
-│       └── tiled_sgemm_double_buffer.cuh # 带双缓冲的 Tiled sgemm kernel
-├── misc/                    # 部分 CUDA 核心概念和原理的简单测试
-│   ├── shared_mem/          # 共享内存，矩阵转置，Bank conflicts
-│   ├── stream/              # Stream 和 Event，多流并行
-│   ├── vec_add/             # 向量相加
-│   └── warp_shuffle/        # 用 Warp Shuffle 实现归约，向量求和与求积
-├── scripts/                 # 仅供没有 CUDA 工具链的开发环境使用
-├── assets/                  # ReadMe 文档里索引的资源文件
-├── .clang-format            # Clang 代码风格规则配置文件
-├── .clang-tidy              # Clang 代码静态检查规则配置文件
-├── .clangd.template         # Clangd 语言服务器配置文件模板
-├── CMakeLists.txt           # CMake 全局配置文件
-├── compile.sh               # 一键生成所有目标文件
-└── clean_build.sh           # 删除构建目录下的所有文件
+├── gemm/                   # GEMM
+│   └── src/                # GEMM 源代码
+│       ├── kernels/        # Kernel 实现
+│       └── utils/          # 测试框架和基础模块
+├── misc/                   # CUDA 核心概念和原理的单元测试
+│   ├── common/             # 公用头文件
+│   ├── shared_mem/         # 共享内存，矩阵转置，Bank conflicts
+│   ├── stream/             # Stream 和 Event，多流并行
+│   ├── vec_add/            # 向量相加
+│   └── warp_shuffle/       # 用 Warp Shuffle 实现归约，向量求和与求积
+├── scripts/                # 仅供没有 CUDA 工具链的开发环境使用
+├── assets/                 # ReadMe 文档里索引的资源文件
+├── .clang-format           # Clang 代码风格规则配置文件
+├── .clang-tidy             # Clang 代码静态检查规则配置文件
+├── .clangd.template        # Clangd 语言服务器配置文件模板
+├── CMakeLists.txt          # CMake 全局配置文件
+├── compile.sh              # 一键生成所有目标文件的脚本
+└── clean_build.sh          # 清理构建目录下的所有文件的脚本
 ```
 
 ### 目录 /gemm 说明
