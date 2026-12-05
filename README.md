@@ -401,6 +401,7 @@ CTA 线程数 = THREADS_M × BN
 ```
 
 以 profile 模式运行 ncu，ncu 以 `--set detailed` 模式运行（后续分析 bank conflicts 时均以 `--set full` 模式运行）。Nsight compute 的 Details 报告详细见文件：
+
 原始截图：[点击查看 Tiled 2465 详细报告](assets/tiled_gemm/tiled_ncu_detailed_2465.jpg) | [点击查看 Tiled 2501 详细报告](assets/tiled_gemm/tiled_ncu_detailed_2501.jpg)
 
 #### Launch Statistics 和 Occupancy
@@ -692,4 +693,4 @@ GEMM 的优化到此远没有结束。GEMM 作为 AI 基础设施中的核心算
 4. 将 GEMM 优化经验迁移至 vLLM 中的 PagedAttention 与 KV Cache 管理等模块。
 
 
-感谢您的阅读:)
+感谢您的阅读 :)
